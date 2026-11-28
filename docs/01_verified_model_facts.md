@@ -93,3 +93,28 @@ Read remotely with `HfFileSystem` + `pyarrow` (no full download):
 3. Landscape pages get squashed the other way; worth a targeted eval slice.
 
 **Why the `pdf` column is a big deal:** it lets us run the exact browser pipeline (render → detect → extract text from the PDF's own text layer → order → Markdown) on the official test pages and score text assignment and reading order against the ground-truth `pdf_cells`, not just mAP. That is the end-to-end metric the video never measured.
+
+## 7. Export pitfalls found while building `implementation/dfine_doclaynet/src/export_onnx.py`
+
+Toolchain: torch 2.15.0 (CPU), transformers 5.24.1, onnxruntime 1.32.0.
+
+1. **`torch.onnx.export` (legacy, `dynamo=False`) leaves the model in training mode afterwards.** The exported graph itself is correct, but any PyTorch forward pass you run afterwards (for example a "fidelity check") runs in train mode, updates 111 BatchNorm buffers and produces different outputs (max |Δlogit| 6.6). This initially looked like a broken export (54/94 detections matched). Bisection showed backbone, encoder, query selection and decoder all export to within 1e-3; the reference model had been mutated. Fix: export a `deepcopy(model).eval()` and call `model.eval()` again before comparing.
+2. **`onnxconverter_common.float16.convert_float_to_float16` produced an invalid fp16 graph** (Cast node in the AIFI position embedding typed fp16 where fp32 was expected; onnxruntime refuses to load it). **`onnxruntime.transformers.float16.convert_float_to_float16`** (the one the author used) works.
+3. After the fixes, on 20 DocLayNet test pages (285 detections at score > 0.5):
+
+| Model | matched / ref | class agree | mean IoU | max score Δ |
+|---|---|---|---|---|
+| fp32 ONNX vs PyTorch | 285 / 285 | 285 | 0.99999 | 0.00008 |
+| fp16 ONNX vs PyTorch | 283 / 285 | 282 | 0.985 | 0.234 |
+
+4. mAP50-95 on the same 120 test pages (all financial reports, so absolute values are low; compare the deltas):
+
+| Model | mAP50-95 | mAP50 | Δ vs PyTorch |
+|---|---|---|---|
+| PyTorch fp32 (`--mode topk`) | 0.4186 | 0.6062 | — |
+| our fp32 ONNX | 0.4186 | 0.6062 | 0.0000 |
+| our fp16 ONNX | 0.4160 | 0.6088 | −0.0026 |
+| author's published fp16 ONNX | 0.4173 | 0.6087 | −0.0013 |
+| PyTorch with author's `max` post-processing | 0.3972 | 0.5775 | −0.0214 |
+
+Takeaways: fp16 costs ~0.1 to 0.3 mAP points on this model, worth it for half the download, but measure it on every new checkpoint. The post-processing choice (official top-k over query×class vs one class per query) moves mAP by ~2 points, more than fp16 does. Always state which one a number uses.

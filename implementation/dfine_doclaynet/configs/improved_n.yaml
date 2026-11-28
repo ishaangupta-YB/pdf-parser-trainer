@@ -1,0 +1,31 @@
+# Improved D-FINE-N recipe (Phase 3 of docs/03_implementation_plan.md).
+# Differences from the video, each a separate ablation knob:
+#   longer schedule with a clean no-aug tail, official-style LR/EMA, LVIS repeat-factor sampling
+#   instead of naive 3x, document-safe augmentation, multi-scale training around 1024.
+_base_: repro_author.yaml
+model:
+  freeze_backbone_batch_norms: false         # [FROM_OFFICIAL_CODE] D-FINE-N freeze_norm False
+train:
+  out_dir: runs/improved_n
+  epochs: 72                                 # [ASSUMPTION] ~6x the video; official N custom config uses 220 (stop 200)
+  stop_aug_epoch: 64                         # [FROM_OFFICIAL_CODE] pattern: last ~8-12% epochs clean
+  batch: 32                                  # fits an H100 80GB at 1024 with bf16 [ASSUMPTION: measure]
+  lr: 4.0e-4                                 # [FROM_OFFICIAL_CODE] dfine_hgnetv2_n_custom lr scaled for batch 32 (8e-4 @ 128 -> linear ~2e-4; we start higher, sweep {2e-4, 4e-4, 8e-4})
+  backbone_lr_mult: 0.5                      # [FROM_OFFICIAL_CODE]
+  weight_decay: 1.0e-4                       # [FROM_OFFICIAL_CODE]
+  warmup_steps: 2000                         # [FROM_OFFICIAL_CODE] lr_warmup 2000 iters
+  flat_frac: 0.5                             # [FROM_OFFICIAL_CODE DEIM] flat-cosine
+  min_lr_ratio: 0.05
+  ema_decay: 0.9999                          # [FROM_OFFICIAL_CODE]
+  ema_warmups: 1000                          # [FROM_OFFICIAL_CODE]
+  sampler: {type: rfs, t: 0.2}               # LVIS RFS, arXiv 1908.03195 Eq. 1; sweep t in {0.1, 0.2, 0.3}
+  multiscale: [832, 896, 960, 1024, 1088, 1152, 1216]   # [FROM_OFFICIAL_CODE] 0.75-1.25x base, trimmed to 0.8-1.2x
+  workers: 16
+aug:
+  photometric_p: 0.5
+  zoom_out_p: 0.3
+  zoom_out_range: [1.0, 1.4]
+  hflip_p: 0.0                               # ablate 0.5 (Heron/hantian used flips)
+  grayscale_p: 0.1
+  blur_p: 0.1
+  jpeg_p: 0.2

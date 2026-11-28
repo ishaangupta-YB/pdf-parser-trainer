@@ -1,0 +1,15 @@
+# Tested 2026-11-28 (CPU smoke tests): torch 2.15.0, transformers 5.24.1, onnxruntime 1.32.0
+torch>=2.6
+torchvision>=0.21
+transformers>=5.0      # DFineForObjectDetection (HF D-FINE port incl. FGL/DDF losses)
+scipy                  # Hungarian matcher
+pycocotools
+pyarrow
+huggingface_hub
+pillow
+pyyaml
+tqdm
+onnx
+onnxruntime            # provides onnxruntime.transformers.float16 (the working fp16 converter)
+onnxconverter-common   # fallback only
+pypdfium2              # rendering PDFs for checks / end-to-end eval

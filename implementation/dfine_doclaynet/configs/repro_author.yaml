@@ -1,0 +1,30 @@
+# Reproduce the video's v2 run as closely as the evidence allows.
+# Sources: video frames (docs/00_video_breakdown.md) and HF card avbiswas/dfine-nano-doclaynet.
+data:
+  train_json: data/doclaynet/train.json
+  train_images: data/doclaynet/train/images
+  val_json: data/doclaynet/validation.json
+  val_images: data/doclaynet/validation/images
+model:
+  init: ustc-community/dfine-nano-coco      # [FROM_VIDEO] terminal LOAD REPORT
+  imgsz: 1024                                # [FROM_VIDEO] --imgsz 1024
+  freeze_backbone_batch_norms: true          # [ASSUMPTION] author used HF defaults (true); official D-FINE-N trains BN
+train:
+  out_dir: runs/repro_author
+  epochs: 12                                 # [FROM_VIDEO] --epochs 12, "12 epochs · 3.2 h"
+  batch: 16                                  # [FROM_VIDEO] --batch 16 (v1 Mac run; v2 batch not shown) [PARTIALLY_SPECIFIED]
+  lr: 2.0e-4                                 # [UNSPECIFIED] not shown; log shows warm-up 1.2e-6 -> 5.2e-6 over 12 steps
+  backbone_lr_mult: 0.5                      # [UNSPECIFIED] D-FINE default
+  weight_decay: 1.0e-4                       # [UNSPECIFIED] D-FINE default
+  warmup_steps: 500                          # [UNSPECIFIED]
+  flat_frac: 1.0                             # constant LR after warm-up (D-FINE style) [UNSPECIFIED]
+  ema: true                                  # [UNSPECIFIED]
+  amp: true
+  clip: 0.1
+  sampler: {type: author, rare: [Footnote, Formula, Title], repeat: 3}   # [FROM_VIDEO] card text; on-screen code also had Table
+  multiscale: null                           # [UNSPECIFIED] not mentioned
+  stop_aug_epoch: 12
+  workers: 8
+  eval_every: 1
+  log_every: 50
+aug: {}                                      # [UNSPECIFIED] no augmentations mentioned
