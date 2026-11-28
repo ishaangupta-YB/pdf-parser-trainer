@@ -33,7 +33,7 @@ The creator is Avishek Biswas ("Neural Breakdown with AVB"). His Hugging Face ac
 - **Video:** No web search found the YouTube video itself, by channel name or by topic. The model cards do not link to a GitHub repo or to YouTube. — [dfine card](https://huggingface.co/avbiswas/dfine-nano-doclaynet); [yolo11n card](https://huggingface.co/avbiswas/yolo11n-doclaynet)
 
 ### Inferences
-- **hantian's README numbers are almost certainly validation-split numbers, even though its plot caption says "test".** Its per-class tables list 66,454 boxes in total. The DocLayNet paper gives 66,531 instances for Val and 99,816 for Test. The per-class counts line up with Val too:
+- **[CORRECTED 2026-11-28 by repo verification: this inference is WRONG. The Test % and Val % columns of the class table below are swapped; the official v1.2 test split has 4,999 pages and 66,531 boxes, so hantian's 66,454 boxes match TEST. See docs/01_verified_model_facts.md §8.]** Original note: hantian's README numbers are almost certainly validation-split numbers, even though its plot caption says "test".** Its per-class tables list 66,454 boxes in total. The DocLayNet paper gives 66,531 instances for Val and 99,816 for Test. The per-class counts line up with Val too:
   - Title: hantian 334; Val would be 0.50% × 66,531 ≈ 333.
   - Text: hantian 29,917; Val would be 45.00% × 66,531 ≈ 29,939; Test would be ≈ 49,189.
 
@@ -75,6 +75,8 @@ DocLayNet has 80,863 human-annotated pages: train 69,375, val 6,489, test 4,999,
   - None of these cards include a changelog for v1.0 → v1.1 → v1.2.
 - **Licence:** CDLA-Permissive-1.0. — [HF ds4sd/DocLayNet](https://huggingface.co/datasets/ds4sd/DocLayNet); [HF v1.2](https://huggingface.co/datasets/docling-project/DocLayNet-v1.2)
 - **Class distribution** (paper Table 1). Count is over all splits; percentages are share of each split's instances.
+
+  > CORRECTION: the two middle columns below are swapped. Direct count of the v1.2 test split matches the column labelled "Val %" (and the 66,531 total). Read them as Train % | Val % | Test %.
 
   | Class | Count | Train % | Test % | Val % | Human IAA mAP (All) |
   |---|---|---|---|---|---|

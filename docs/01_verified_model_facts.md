@@ -118,3 +118,25 @@ Toolchain: torch 2.15.0 (CPU), transformers 5.24.1, onnxruntime 1.32.0.
 | PyTorch with author's `max` post-processing | 0.3972 | 0.5775 | −0.0214 |
 
 Takeaways: fp16 costs ~0.1 to 0.3 mAP points on this model, worth it for half the download, but measure it on every new checkpoint. The post-processing choice (official top-k over query×class vs one class per query) moves mAP by ~2 points, more than fp16 does. Always state which one a number uses.
+
+## 8. DocLayNet-v1.2 split sizes, counted (corrects an earlier research note)
+
+`prepare_doclaynet.py` over all 6 test shards: **4,999 pages, 66,531 boxes** (73 clipped at the canvas edge). Per class:
+
+| Class | Boxes | Share |
+|---|---|---|
+| Caption | 1,543 | 2.32% |
+| Footnote | 387 | 0.58% |
+| Formula | 1,966 | 2.96% |
+| List-item | 10,522 | 15.82% |
+| Page-footer | 3,994 | 6.00% |
+| Page-header | 3,366 | 5.06% |
+| Picture | 3,534 | 5.31% |
+| Section-header | 8,550 | 12.85% |
+| Table | 2,394 | 3.60% |
+| Text | 29,940 | 45.00% |
+| Title | 335 | 0.50% |
+
+The research notes had read the DocLayNet paper's class table with the Test and Val columns swapped (val 66,531 / test 99,816) and concluded that hantian/yolo-doclaynet's table (66,454 boxes) was a validation result. The direct count shows the opposite: **hantian's numbers are on the test split.** Corrections were applied to the notes, the report, the plan and the video breakdown.
+
+The card's 2,500-page subset (test shards 0, 2, 4) has 32,684 boxes (52 clipped).

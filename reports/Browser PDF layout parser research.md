@@ -83,19 +83,17 @@ The video's comparison ("about 0.70 against a 0.74 baseline, while 2.5× smaller
 | avbiswas D-FINE-N (v2) | 3.73M | **0.652** (mAP50 0.828) | 2,500-page test subset, D-FINE evaluator | [dfine card](https://huggingface.co/avbiswas/dfine-nano-doclaynet) |
 | hantian YOLO11s | 9.4M | 0.744 | same 2,500 pages, Ultralytics at 1024 px | [yolo11n card](https://huggingface.co/avbiswas/yolo11n-doclaynet) |
 | avbiswas YOLO11n | 2.6M | **0.760** | same 2,500 pages, same Ultralytics script | [yolo11n card](https://huggingface.co/avbiswas/yolo11n-doclaynet) |
-| hantian YOLO11n / YOLO11s / YOLO26n | 2.6M / 9.4M / 2.4M | 0.735 / 0.767 / 0.774 | labelled "test", probably validation | [hantian repo](https://github.com/ppaanngggg/yolo-doclaynet) |
+| hantian YOLO11n / YOLO11s / YOLO26n | 2.6M / 9.4M / 2.4M | 0.735 / 0.767 / 0.774 | full test split (Ultralytics validator); verified by box counts | [hantian repo](https://github.com/ppaanngggg/yolo-doclaynet) |
 | Mask R-CNN R50 / YOLOv5x6 | large | 72.4 / 76.8 | full 4,999-page test, COCO API, 1025 px | [DocLayNet paper](https://arxiv.org/pdf/2206.01062) |
 | Human agreement | — | 82–83 | triple-annotated pages | [DocLayNet paper](https://arxiv.org/pdf/2206.01062) |
 
-### Conflict 1: is hantian's table on test or validation?
+### Conflict 1: is hantian's table on test or validation? (resolved: test)
 
-The evidence points both ways, and this report does not resolve it.
+> **Correction (2026-11-28, repo verification).** An earlier version of this section argued the table was probably validation. That argument rested on swapped columns: the research notes read the DocLayNet paper's Table 1 as val = 66,531 instances and test = 99,816. Counting the official DocLayNet-v1.2 test split directly gives **4,999 pages and 66,531 boxes**, with per-class shares identical to the column the notes had labelled "Val" (Text 45.00%, Title 0.50%, Caption 2.32%, Footnote 0.58%, Formula 2.96%). See `docs/01_verified_model_facts.md` §8.
 
-For test: the README captions the numbers as test, and the repo's `eval.py` calls Ultralytics `val(split="test", batch=8)` ([eval.py](https://raw.githubusercontent.com/ppaanngggg/yolo-doclaynet/main/eval.py)).
+hantian's per-class tables total **66,454 boxes** against 66,531 in the real test split (Title 334 vs 335, Text 29,917 vs 29,940), and the repo's `eval.py` calls Ultralytics `val(split="test", batch=8)` ([eval.py](https://raw.githubusercontent.com/ppaanngggg/yolo-doclaynet/main/eval.py)). Both point to the **test split**. The ~77 missing boxes are consistent with tiny boxes lost in YOLO-format conversion.
 
-For validation, the instance counts are hard to explain away. The per-class tables total **66,454 boxes**, which matches DocLayNet's validation split (66,531 instances) far better than test (99,816). Individual classes track validation too: Title has 334 boxes against about 333 expected for val, and Text has 29,917 against about 29,939 for val versus about 49,189 for test ([hantian repo](https://github.com/ppaanngggg/yolo-doclaynet), [DocLayNet paper Table 1](https://arxiv.org/pdf/2206.01062)). The same YOLO11s weights also drop from 0.767 to 0.744 when scored on half of the real test split, the direction a val-versus-test gap produces ([yolo11n card](https://huggingface.co/avbiswas/yolo11n-doclaynet)).
-
-Until someone re-scores those weights on the full test split, treat hantian's table as a ranking of YOLO generations, not as test results.
+The YOLO11s drop from 0.767 (hantian) to 0.744 (avbiswas card) is therefore a subset-and-settings effect (2,500 of 4,999 pages, a different `imgsz`/validator configuration), not a val-to-test gap. `docs/05_benchmarks_and_targets.md` re-scores these weights on the full test split with one pycocotools evaluator.
 
 ### Conflict 2: is YOLO11n worth 0.735 or 0.760?
 
@@ -104,7 +102,7 @@ The two numbers come from different training runs and different evaluations ([tr
 | | hantian YOLO11n (0.735) | avbiswas YOLO11n (0.760) |
 |---|---|---|
 | Training | 40 epochs, batch 8, Ultralytics defaults (horizontal flips and mosaic included, assuming the published numbers used the script defaults, which the README doesn't confirm) | 22 epochs, batch 64, 3× rare-page oversampling, no flips |
-| Evaluation set | probably validation | 2,500 test pages |
+| Evaluation set | full 4,999-page test split | 2,500 test pages |
 | Validator setup | Ultralytics, `eval.py` passes no image size | Ultralytics at 1024 px |
 
 The 0.025 gap could come from the recipe, the page set or the validator configuration, and the data cannot separate them. The only clean head-to-head in the table is the author's own: on one script and one page set, his YOLO11n (0.760) beats hantian's 3.5×-larger YOLO11s (0.744).

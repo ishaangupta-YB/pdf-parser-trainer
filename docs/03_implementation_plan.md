@@ -51,7 +51,7 @@ Tasks
    python evaluate.py ... --mode max
    ```
    This is running in this repo's sandbox now; results go to `docs/05_benchmarks_and_targets.md`.
-3. Write `src/eval_yolo.py`: run Ultralytics models (hantian YOLO11s / YOLO26n, avbiswas YOLO11n) at imgsz 1024 with conf 0.001, convert to COCO results (class id + 1, xywh in 1025-px space), score with the *same* `evaluate.py` scorer. This resolves the "test or validation?" conflict in hantian's table and gives true baselines. (AGPL is fine for local evaluation.)
+3. Write `src/eval_yolo.py`: run Ultralytics models (hantian YOLO11s / YOLO26n, avbiswas YOLO11n) at imgsz 1024 with conf 0.001, convert to COCO results (class id + 1, xywh in 1025-px space), score with the *same* `evaluate.py` scorer. Box counts already show hantian's table is on the test split (`01_verified_model_facts.md` §8); re-scoring gives baselines on *our* evaluator. (AGPL is fine for local evaluation.)
 4. Score all of them on the **full 4,999-page test split** too.
 
 Exit: a table in `05_benchmarks_and_targets.md` with every baseline on one protocol.
@@ -108,7 +108,7 @@ Same 3.7M-param model, better training. Run short ablations (24 epochs each, ~3 
 
 Rules: bf16 not fp16 (D-FINE issue #361: fp16 corrupts FGL/DDF), clip 0.1, EMA 0.9999, evaluate EMA weights, report full-test mAP only for the final model (select on val).
 
-Also train, as a *control*, YOLO26n with Ultralytics at 1024 using the same RFS/aug policy. It is the strongest public nano (0.774 in hantian's table, possibly a val number) and is NMS-free with a `(1, 300, 6)` ONNX output. AGPL-3.0 covers code and trained weights: fine for an open-source hobby demo, a problem for anything closed. Its purpose here is to tell us whether a gap is "D-FINE" or "our recipe".
+Also train, as a *control*, YOLO26n with Ultralytics at 1024 using the same RFS/aug policy. It is the strongest public nano (0.774 in hantian's table, full test split per our box-count check) and is NMS-free with a `(1, 300, 6)` ONNX output. AGPL-3.0 covers code and trained weights: fine for an open-source hobby demo, a problem for anything closed. Its purpose here is to tell us whether a gap is "D-FINE" or "our recipe".
 
 Optional: DEIM-D-FINE-N (Apache-2.0, same inference graph, +0.2 COCO AP, +1.6 AP-small) via the official DEIM repo. Same ONNX → zero browser changes.
 
