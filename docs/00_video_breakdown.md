@@ -38,7 +38,7 @@ Method used to watch it: 1 frame every 2 s (391 frames) tiled into 25 contact sh
 
 Accuracy notes (verified against D-FINE docs, see `research_notes/`):
 - At 1024 input, stride 16 gives 64×64 and stride 32 gives 32×32. So the drawing corresponds to D-FINE-N using **two levels (strides 16, 32)**, which is correct for the Nano config (the bigger D-FINE models use three levels, strides 8/16/32).
-- The channel numbers (512, 1024) in the drawing are illustrative. The real HGNetv2-B0 backbone stages are much narrower; what is accurate is the **hidden dim 128** after the neck, which also appears in the terminal (`torch.Size([80, 128])`).
+- The channel numbers are exact. Verified by loading `avbiswas/dfine-nano-doclaynet` config in this repo's sandbox: backbone `hgnet_v2` with `stage_out_channels [64, 256, 512, 1024]`, `out_features ['stage3','stage4']`, so the encoder receives `encoder_in_channels [512, 1024]` at `feat_strides [16, 32]`, then projects both to `d_model = encoder_hidden_dim = 128` (the "×128" maps in the video, and `torch.Size([80, 128])` in the terminal). See `docs/01_verified_model_facts.md`.
 - The encoder self-attention (AIFI) runs only on the coarsest map, exactly as narrated, because attention over 4,096 tokens would be 16× more expensive than over 1,024.
 
 ### 03:25 to 06:04 · Architecture, part 2 (queries and decoder)

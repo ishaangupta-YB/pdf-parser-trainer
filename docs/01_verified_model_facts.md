@@ -1,0 +1,80 @@
+# 01. Verified facts: the author's released model, checked by running it
+
+Everything here was produced by running code in this repo's sandbox on 2026-11-28 (CPU, torch 2.15.0, transformers 5.24.1, onnxruntime 1.32.0). Scripts: `tools/verify/`.
+
+## 1. What is actually on the Hugging Face Hub
+
+`avbiswas/dfine-nano-doclaynet` (last modified 2026-11-19):
+
+| File | Bytes |
+|---|---|
+| `model.safetensors` | 15,101,244 (fp32) |
+| `onnx/layout_fp16.onnx` | 8,222,870 (the "8 MB" in the video) |
+| `onnx/classes.json` | `["Caption","Footnote","Formula","List-item","Page-footer","Page-header","Picture","Section-header","Table","Text","Title"]` |
+| `config.json` | 4,336 |
+
+Base checkpoint `ustc-community/dfine-nano-coco` (last modified 2025-08-20) also ships `preprocessor_config.json`; the fine-tune does not, so the preprocessing must be taken from the author's usage code (plain resize to 1024×1024, ÷255, no mean/std).
+
+## 2. Exact architecture (from `config.json`, confirmed by loading)
+
+| Field | Value | Meaning |
+|---|---|---|
+| backbone | `hgnet_v2`, stem `[3,16,16]`, stage out channels `[64,256,512,1024]`, blocks `[1,1,2,1]` | HGNetv2-B0 |
+| `out_features` | `stage3, stage4` | only 2 scales are used |
+| `feat_strides` | `[16, 32]` | at 1024 input: 64×64 and 32×32 |
+| `encoder_in_channels` | `[512, 1024]` | the video's 64×64×512 and 32×32×1024 are exact |
+| `encode_proj_layers` | `[1]` | AIFI self-attention only on the stride-32 map (1,024 tokens) |
+| `d_model` / `encoder_hidden_dim` | 128 | the "×128" fused maps |
+| `hidden_expansion` | 0.34 | CCFF/RepNCSP width multiplier (Nano) |
+| `encoder_ffn_dim` / `decoder_ffn_dim` | 512 / 512 | |
+| `decoder_layers` | 3 | |
+| `num_queries` | 300 | |
+| `num_feature_levels` | 2 | |
+| `decoder_n_points` | `[6, 6]` | deformable attention samples 6 points per level per head, not dense attention |
+| `max_num_bins` (reg_max) | 32 | FDR distribution bins per box edge |
+| `reg_scale` | 4.0 | FDR weighting-function scale |
+| `num_denoising` | 100 | contrastive denoising queries during training |
+| loss weights | VFL 1.0, L1 5.0, GIoU 2.0, FGL 0.15, DDF 1.5 | the video's loss shows only the first three |
+| matcher costs | class 2.0, bbox 5.0, giou 2.0 | Hungarian matching costs |
+| `use_focal_loss` | true | sigmoid per-class scores, no softmax / no background class |
+
+Parameter count: **3,725,985** total (backbone 1,838,124 ≈ 49%). Matches "3.73M params".
+
+Outputs: `logits (1, 300, 11)` and `pred_boxes (1, 300, 4)` in normalised `cx, cy, w, h`.
+
+## 3. The fp16 ONNX graph
+
+- opset 17, single input `pixel_values [1,3,1024,1024] float32`, outputs `logits [1,300,11] float32`, `pred_boxes [1,300,4] float32` (`keep_io_types=True` confirmed: IO stays fp32, internals fp16). Static shapes.
+- 790 nodes. Ops that matter for WebGPU support: `GridSample ×6` (the deformable attention: 3 decoder layers × 2 levels), `TopK ×2` (encoder query selection), `GatherElements ×2`, `LayerNormalization ×12`, `Erf ×1`, `Resize ×1`, `Softmax ×11`. Everything else is Conv/Gemm/elementwise.
+- No post-processing inside the graph: sigmoid, threshold, and box scaling happen in JS.
+
+## 4. Fidelity of the fp16 export
+
+On page 1 of the ResNet paper (rendered with PDFium at 2×, 1224×1584, squashed to 1024×1024):
+
+| Comparison | Result |
+|---|---|
+| detections at score > 0.5 | torch fp32: 19, ONNX fp16: 19 |
+| class agreement (IoU-matched) | 19 / 19 |
+| box IoU torch vs ONNX | mean 0.982, min 0.884 |
+| max score difference | 0.0048 |
+| ONNX fp16 latency, 4-core CPU (onnxruntime 1.32) | ~160 to 200 ms |
+
+Caveat: comparing all 300 raw query slots index-by-index shows large differences (max |Δlogit| 4.4) because fp16 changes which encoder tokens win `TopK`, so query slots are permuted. Always compare *matched detections*, never raw slot tensors, when validating an export.
+
+## 5. Real errors on a page everyone knows (see `docs/assets/resnet_p1_dets.jpg`)
+
+| Region | Model output | Correct |
+|---|---|---|
+| "Kaiming He" | Text 0.76 | Text (DocLayNet has no "author" class) |
+| "Xiangyu Zhang  Shaoqing Ren" | best query Text **0.44**, i.e. **dropped** at the demo's 0.50 threshold | Text |
+| "Jian Sun" | **Caption 0.62** | Text |
+| arXiv side stamp | Page-header 0.93 | Page-header (DocLayNet convention) |
+| "greatly benefited from very deep models" (continuation line under the figure) | **Section-header** | Text |
+| footnote URLs | Footnote 0.80 | Footnote |
+| Title, Abstract, 1. Introduction, Figure 1, its caption, body paragraphs, page number | correct | |
+
+Why this matters:
+1. The italic `*Jian Sun*` in the video's markdown output is explained: the Caption class is rendered in italics, and Jian Sun was classified as a Caption.
+2. Duplicate/overlapping low-confidence queries compete for the author line (Title 0.33, Text 0.33, Text 0.32...). A single global 0.50 threshold silently drops content. Plan items: per-class thresholds tuned on val, and a "text coverage" fallback that re-attaches any PDF text not covered by a kept box (no text should ever be lost in a digital PDF).
+3. Aspect-preserving letterboxing instead of squashing did not change much here (18 vs 19 boxes), but must be decided consistently between training and inference. DocLayNet images are 1025×1025, so check how they were produced (Phase 1).
