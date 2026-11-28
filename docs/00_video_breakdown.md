@@ -128,6 +128,8 @@ for page in train_pages:
 - [screen] Validation mAP50-95 curve: ~0.672 at epoch 1 → ~0.70 at epoch 12, dashed line "public YOLO 0.74".
 - [screen] Spreadsheet: `D-FINE nano (ours) | 0.70 (val) | 3.7M`, `YOLO11n (ours) | 0.76 | 2.6M`.
 
+**Resolved by research (see `research_notes/.../doclaynet_benchmarks.md`):** the D-FINE model card reports **0.652 mAP50-95 (mAP50 0.828) on a 2,500-page subset of the v1.2 test split** (pycocotools), and the YOLO11n card reports 0.760 on the same 2,500 pages (Ultralytics validator) vs 0.744 for `hantian/yolo-doclaynet` YOLO11s (9.4M params; the on-screen "9.8M" matches no hantian variant). So on test, D-FINE-N trails the author's own YOLO11n by ~11 points, not ~4. hantian's README figure (0.767) appears to be a validation-split number despite its "test" caption (instance counts match val).
+
 **Important apples-to-oranges note:** D-FINE's 0.70 is *validation* mAP; the 0.74 baseline is *test*; the YOLO11n 0.760 is on a **2,500-page test subset** (per its model card: "slightly above the public YOLO11s DocLayNet model (0.744), which has about 3.5× more parameters"). None of these three numbers are on an identical protocol. Our plan fixes this by evaluating everything on the full official test split with one evaluator.
 
 ### 09:58 to 11:04 · Results and HF release
@@ -228,7 +230,7 @@ granite-docling-258M reads each crop (mps, bf16, local)
 | v1 config | 12 epochs, batch 16, MPS, ~13 img/s, ~4 h | [screen]+[voice] |
 | v2 data | full train set + 3× repeat of rare-class pages = 88,463/epoch | [screen] |
 | v2 compute | 1× A100 40GB (datacrunch), 12 epochs, 3.2 h | [screen] |
-| v2 result | 0.70 mAP50-95 **(val)** | [screen] |
+| v2 result | 0.70 mAP50-95 **(val)**; 0.652 on 2.5k-page test subset (model card) | [screen] + HF card |
 | Baseline | "public YOLO (DocLayNet)" 0.74 test (card says YOLO11s 0.744), 9.8M on sheet / 9.4M in voice | [screen]+[voice] |
 | YOLO11n (author) | 0.760 on 2,500-page test subset, 2.6M params, AGPL-3.0 | [screen] |
 | ONNX | fp32 16.1 MB → fp16 8.2 MB, opset 17, keep_io_types | [screen] |
