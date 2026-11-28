@@ -26,7 +26,7 @@ A learning project: build a high-accuracy PDF → Markdown parser that runs enti
 
 ## Headline findings so far
 
-- The video's "0.70 vs 0.74 baseline" mixes validation and test numbers from two different evaluators. Re-scored here with one evaluator on the model card's 2,500-page test subset, the author's D-FINE-N gets **0.6512 mAP50-95** (card: 0.652). By document type it ranges from 0.43 (financial reports) to 0.80 (scientific articles).
+- The video's "0.70 vs 0.74 baseline" mixes validation and test numbers from two different evaluators. Re-scored here with one evaluator on the model card's 2,500-page test subset, the author's D-FINE-N gets **0.6512 mAP50-95** (card: 0.652), and **0.6596 on the full 4,999-page test split**. By document type it ranges from 0.48 (financial reports) to 0.80 (scientific articles).
 - The author's fp16 ONNX is faithful (−0.0013 mAP vs PyTorch). On current torch, `torch.onnx.export` leaves the model in train mode afterwards and `onnxconverter-common` fp16 produces an invalid graph; both are handled in our export script.
 - The video's demo drops text (middle authors scored 0.43 < 0.50 threshold) and orders it wrongly. The `web/` starter fixes both and asserts it in a test.
 - The biggest wins available are training length (12 epochs vs D-FINE's 72 to 220), honest evaluation, class-balanced sampling, label quality, and a stride-8 model (D-FINE-S), not a new architecture.
