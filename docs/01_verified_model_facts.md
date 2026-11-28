@@ -78,3 +78,18 @@ Why this matters:
 1. The italic `*Jian Sun*` in the video's markdown output is explained: the Caption class is rendered in italics, and Jian Sun was classified as a Caption.
 2. Duplicate/overlapping low-confidence queries compete for the author line (Title 0.33, Text 0.33, Text 0.32...). A single global 0.50 threshold silently drops content. Plan items: per-class thresholds tuned on val, and a "text coverage" fallback that re-attaches any PDF text not covered by a kept box (no text should ever be lost in a digital PDF).
 3. Aspect-preserving letterboxing instead of squashing did not change much here (18 vs 19 boxes), but must be decided consistently between training and inference. DocLayNet images are 1025×1025, so check how they were produced (Phase 1).
+
+## 6. DocLayNet-v1.2 on the Hub, checked directly
+
+Read remotely with `HfFileSystem` + `pyarrow` (no full download):
+
+- 85 Parquet shards: `train` 72, `validation` 7, `test` 6 (test shard 0 has 834 rows). Total ~39.8 GB.
+- Columns: `image {bytes, path}`, `bboxes` (list of `[x, y, w, h]` in 1025-px image coordinates, COCO style), `category_id` (1 to 11, alphabetical: 1 Caption, 2 Footnote, 3 Formula, 4 List-item, 5 Page-footer, 6 Page-header, 7 Picture, 8 Section-header, 9 Table, 10 Text, 11 Title), `segmentation` (rectangles as polygons), `area`, `pdf_cells` (per-region list of `{bbox, font{color,name,size}, text}`), `metadata {coco_width:1025, coco_height:1025, collection, doc_category, image_id, num_pages, original_filename, original_width, original_height, page_hash, page_no}`, **`pdf` (the original single-page PDF as bytes)**, `modalities`.
+- Boxes can slightly exceed the image (seen: y = −0.49, x+w = 1024.79). Clip before training.
+
+**Geometry (important):** a 595×842 pt A4 page and a 612×792 pt Letter page both fill the full 1025×1025 image with non-white content touching all four edges. DocLayNet images are **stretched to square, not letterboxed** (see `docs/assets/doclaynet_v12_test_sample.jpg`: text is visibly widened). Consequences:
+1. Inference must also stretch the rendered page to square (what the author does). Letterboxing would feed a different distribution than training.
+2. Box coordinates map back to PDF points with independent x and y scales: `x_pt = x_px / 1025 * original_width`, `y_pt = y_px / 1025 * original_height`.
+3. Landscape pages get squashed the other way; worth a targeted eval slice.
+
+**Why the `pdf` column is a big deal:** it lets us run the exact browser pipeline (render → detect → extract text from the PDF's own text layer → order → Markdown) on the official test pages and score text assignment and reading order against the ground-truth `pdf_cells`, not just mAP. That is the end-to-end metric the video never measured.
