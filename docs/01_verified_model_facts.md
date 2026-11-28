@@ -140,3 +140,5 @@ Takeaways: fp16 costs ~0.1 to 0.3 mAP points on this model, worth it for half th
 The research notes had read the DocLayNet paper's class table with the Test and Val columns swapped (val 66,531 / test 99,816) and concluded that hantian/yolo-doclaynet's table (66,454 boxes) was a validation result. The direct count shows the opposite: **hantian's numbers are on the test split.** Corrections were applied to the notes, the report, the plan and the video breakdown.
 
 The card's 2,500-page subset (test shards 0, 2, 4) has 32,684 boxes (52 clipped).
+
+Validation split, counted the same way: **6,489 pages, 99,816 boxes** (43 clipped). This independently confirms the correction above: in DocLayNet-v1.2, val = 99,816 instances and test = 66,531.
