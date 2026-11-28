@@ -1,0 +1,13 @@
+{
+  "name": "pdf-parser-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "test": "node test/golden.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}
