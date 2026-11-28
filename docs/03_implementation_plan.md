@@ -24,8 +24,8 @@ Weakest assumption in the plan, stated up front: all GPU-hour estimates are extr
 | 0 | Environment, run the author's model, one evaluator for everything | none / laptop | author's model re-scored with our evaluator on the card's subset and on the full test split |
 | 1 | Full data pipeline, dataset statistics, throughput benchmark | ~2 h | measured img/s on your GPU for N and S at 1024; class-page counts; 88,463 puzzle resolved |
 | 2 | Reproduce the video's v2 run exactly | ~4 h | val ≈ 0.70 and test-subset ≈ 0.652 (±0.01) → our training code is at parity |
-| 3 | Improved D-FINE-N recipe (ablation ladder + one long run) | ~60 to 100 h | ≥ 0.74 mAP50-95 on the **full** test split at 3.7M params |
-| 4 | D-FINE-S (adds stride-8) and DEIM variant | ~40 to 80 h | ≥ 0.77 full test, ≤ 25 MB fp16 |
+| 3 | Improved D-FINE-N recipe (ablation ladder + one long run) | ~60 to 100 h | ≥ 0.73 mAP50-95 on the **full** test split at 3.7M params (ties the public YOLOs on our evaluator) |
+| 4 | D-FINE-S (adds stride-8) and DEIM variant | ~40 to 80 h | ≥ 0.75 full test (stretch 0.77), ≤ 25 MB fp16 |
 | 5 | Data: label cleaning, pseudo-labels, distillation | ~80 to 150 h | +2 to 4 points over Phase 4 on full test |
 | 6 | Browser runtime for the detector | none | WebGPU < 100 ms/page (N) on a mid-range GPU; fp16 drop ≤ 0.005 mAP |
 | 7 | PDF → Markdown assembly + end-to-end evaluator on DocLayNet PDFs | none | no text loss on digital PDFs; reading-order and assignment metrics beat the video's heuristic |
@@ -85,7 +85,7 @@ python evaluate.py --weights ../runs/repro_author/best --coco ../data/doclaynet_
 
 `configs/repro_author.yaml` encodes everything visible in the video (init from `ustc-community/dfine-nano-coco`, 1024 px, 12 epochs, rare pages 3×) and flags everything that was not shown (LR, warm-up, EMA, batch on the A100) as `[UNSPECIFIED]`.
 
-Exit: val ≈ 0.70 and test-subset ≈ 0.652 within ±0.01. If we land well above or below, the unspecified knobs matter and we learn which. Either way, our trainer is now calibrated against a known result.
+Exit: val ≈ 0.70, test-subset ≈ 0.651 and full test ≈ 0.660 within ±0.01 (the author's released weights score 0.6512 / 0.6596 on our evaluator). If we land well above or below, the unspecified knobs matter and we learn which. Either way, our trainer is now calibrated against a known result.
 
 Learning goal: watch the five loss families (`loss_vfl/bbox/giou/fgl/ddf_sum` in `log.jsonl`) and the per-class AP move.
 
@@ -112,7 +112,7 @@ Also train, as a *control*, YOLO26n with Ultralytics at 1024 using the same RFS/
 
 Optional: DEIM-D-FINE-N (Apache-2.0, same inference graph, +0.2 COCO AP, +1.6 AP-small) via the official DEIM repo. Same ONNX → zero browser changes.
 
-Exit: ≥ 0.74 on the full test split. Stretch: ≥ 0.76.
+Exit: ≥ 0.73 on the full test split with our evaluator (ties YOLO11n 0.7320 / YOLO11s 0.7305 / YOLO26n 0.7269 measured the same way, `05_benchmarks_and_targets.md`). Stretch: ≥ 0.75.
 
 ---
 
@@ -122,7 +122,7 @@ D-FINE-N has no stride-8 map, which caps small-object AP (COCO AP-small 22.9 vs 
 
 Tasks: port the Phase 3 winning recipe to `ustc-community/dfine-small-coco` (or the obj2coco variant; note Objects365-derived weights are not commercially cleared), 1024 px, same ablation shortcuts. Compare per-class AP on small classes.
 
-Exit: ≥ 0.77 full test (above the DocLayNet paper's YOLOv5x6 76.8), ≤ 25 MB fp16.
+Exit: ≥ 0.75 full test; stretch ≥ 0.77 (above the DocLayNet paper's YOLOv5x6 76.8, same COCO-API protocol), ≤ 25 MB fp16. Watch AP-small: the author's N is 0.41 vs 0.54 to 0.58 for the YOLOs.
 
 Browser policy afterwards: ship N by default (fastest), S as a "high quality" toggle.
 
