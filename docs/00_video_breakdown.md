@@ -230,7 +230,7 @@ granite-docling-258M reads each crop (mps, bf16, local)
 | v1 config | 12 epochs, batch 16, MPS, ~13 img/s, ~4 h | [screen]+[voice] |
 | v2 data | full train set + 3× repeat of rare-class pages = 88,463/epoch | [screen] |
 | v2 compute | 1× A100 40GB (datacrunch), 12 epochs, 3.2 h | [screen] |
-| v2 result | 0.70 mAP50-95 **(val)**; 0.652 on 2.5k-page test subset (model card) | [screen] + HF card |
+| v2 result | 0.70 mAP50-95 **(val)** on screen; re-scored here: 0.677 val, 0.6512 on the card's 2.5k-page test subset (card: 0.652), 0.6596 full test | [screen] + HF card + `05_benchmarks_and_targets.md` |
 | Baseline | "public YOLO (DocLayNet)" 0.74 test (card says YOLO11s 0.744), 9.8M on sheet / 9.4M in voice | [screen]+[voice] |
 | YOLO11n (author) | 0.760 on 2,500-page test subset, 2.6M params, AGPL-3.0 | [screen] |
 | ONNX | fp32 16.1 MB → fp16 8.2 MB, opset 17, keep_io_types | [screen] |

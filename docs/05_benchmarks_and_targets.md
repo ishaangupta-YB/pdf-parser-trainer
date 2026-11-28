@@ -60,6 +60,14 @@ Post-processing alone moves the score by 1.8 points; always state it.
 
 The model is strong on scientific papers and weak on financial reports, tenders and legal documents. DocLayNet's human agreement is also lowest on financial (71 to 74) and tenders, so part of this is label ambiguity, but the gap to scientific (0.80) is the clearest target for data work (Phase 5).
 
+### 1e. Validation split (6,489 pages, 99,816 boxes): checking the video's "0.70 val"
+
+| Model | Post-proc | mAP50-95 | mAP50 | Video says |
+|---|---|---|---|---|
+| avbiswas D-FINE-N | top-k | **0.6766** | 0.8641 | ~0.70 (final epoch on the val curve) |
+
+Our evaluator gives 0.677 on the full validation split, about 2.3 points below the video's curve. The video does not show its validation script, so the cause is unknown: likely candidates are a different evaluator or maxDets setting, a validation subset, or reporting the non-EMA vs EMA weights. The released weights are what we can measure, and they score 0.677 val / 0.660 test here.
+
 ## 2. Published reference points (not re-scored here)
 
 | System | Params | mAP50-95 | Protocol | Source |
