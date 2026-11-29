@@ -85,7 +85,7 @@ python evaluate.py --weights ../runs/repro_author/best --coco ../data/doclaynet_
 
 `configs/repro_author.yaml` encodes everything visible in the video (init from `ustc-community/dfine-nano-coco`, 1024 px, 12 epochs, rare pages 3×) and flags everything that was not shown (LR, warm-up, EMA, batch on the A100) as `[UNSPECIFIED]`.
 
-Exit: val ≈ 0.70, test-subset ≈ 0.651 and full test ≈ 0.660 within ±0.01 (the author's released weights score 0.6512 / 0.6596 on our evaluator). If we land well above or below, the unspecified knobs matter and we learn which. Either way, our trainer is now calibrated against a known result.
+Exit: within ±0.01 of the author's released weights on our evaluator: full val 0.6766, test subset 0.6512, full test 0.6596 (the video's on-screen "~0.70 val" does not reproduce with our evaluator). If we land well above or below, the unspecified knobs matter and we learn which. Either way, our trainer is now calibrated against a known result.
 
 Learning goal: watch the five loss families (`loss_vfl/bbox/giou/fgl/ddf_sum` in `log.jsonl`) and the per-class AP move.
 

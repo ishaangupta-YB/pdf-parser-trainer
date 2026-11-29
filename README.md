@@ -14,6 +14,7 @@ A learning project: build a high-accuracy PDF → Markdown parser that runs enti
 | 6 | [`docs/03_implementation_plan.md`](docs/03_implementation_plan.md) | **The phase-wise plan** (Phase 0 to 10) with exit criteria, budgets, risks |
 | 7 | [`docs/04_ocria_nano_1.md`](docs/04_ocria_nano_1.md) | LlamaIndex OCRia-nano-1: what it is, how it was trained, how it differs |
 | 8 | [`docs/05_benchmarks_and_targets.md`](docs/05_benchmarks_and_targets.md) | One-protocol baseline table (re-scored here) and the numbers to beat |
+| 9 | [`docs/06_aws_runbook.md`](docs/06_aws_runbook.md) | AWS setup, Claude Code supervising the GPU runs, and whether karpathy/autoresearch fits |
 
 ## Code
 
@@ -34,4 +35,4 @@ A learning project: build a high-accuracy PDF → Markdown parser that runs enti
 
 ## Branch
 
-Work happens on `claude/bold-fermat-rnk7f7`, committed in small documented steps.
+`main` holds the merged work. Feature work happens on short-lived branches merged into `main`.
